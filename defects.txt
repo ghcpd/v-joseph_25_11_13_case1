@@ -1,0 +1,17 @@
+1. The README installation steps pointed to a `.env` interpreter, but the repository expects `.venv`. Reproduced by running `source .env/bin/activate` (without creating `.env`), which rightfully fails:
+
+   ```
+   bash: .env/bin/activate: No such file or directory
+   ```
+
+2. `./setup.sh` previously invoked `pip install -e .` even though no packaging metadata existed. Freely running the script before adding a `pyproject.toml` produced:
+
+   ```
+   ERROR: file:///.../Codex-mini does not appear to be a Python project: neither 'setup.py' nor 'pyproject.toml' found.
+   ```
+
+3. The README claimed a CLI command (`taskforge run --config sample.yml`), but there is no console entry point. After installing the package in the new virtual environment, executing the command still fails with:
+
+   ```
+   bash: taskforge: command not found
+   ```
