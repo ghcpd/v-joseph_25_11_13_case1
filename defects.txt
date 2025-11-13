@@ -1,0 +1,48 @@
+Defects and reproduction traces for TaskForge repository
+
+1) Import mismatch: README uses `Scheduler` but the package exports `TaskForgeScheduler`.
+   - Reproduction:
+     $ python -c "from taskforge import Scheduler"
+     Traceback: ImportError: cannot import name 'Scheduler' from 'taskforge' ... Did you mean: 'scheduler'?
+
+2) Method name mismatch: README calls `schedule_task`, `start_all`, `run_periodic_task`, `stop_all` but actual methods are `schedule`, `run`, `run_periodic`, `stop`.
+   - Reproduction:
+     from taskforge import TaskForgeScheduler
+     s = TaskForgeScheduler()
+     s.schedule_task(1, lambda: None)
+     -> AttributeError: 'TaskForgeScheduler' object has no attribute 'schedule_task'
+     s.start_all(show_logs=True)
+     -> AttributeError: 'TaskForgeScheduler' object has no attribute 'start_all'
+     s.run_periodic_task(interval=1, func=...) -> AttributeError: 'TaskForgeScheduler' object has no attribute 'run_periodic_task'
+
+3) Redis broker claim: README mentions Redis and a broker but there is no Redis usage in the code.
+   - Reproduction: No aioredis/redis usage in `taskforge/scheduler.py` or other files; code runs entirely in-process.
+
+4) CLI and logging claims: README mentions `taskforge run` CLI and that logs are stored in `logs/taskforge.log` but no CLI entry points or logging to file implemented.
+   - Reproduction: No console script entry in repo and no logging configuration in session-level code.
+
+5) Packaging / onboarding mismatch: README recommends pip install `taskforge` and setup steps use `pip install -e .` but there is no `pyproject.toml` or `setup.py` in the repo, so these steps are incomplete.
+   - Reproduction: Running setup.sh on a bare Windows machine will fail because it uses `source .venv/bin/activate` (Unix), and `pip install -e .` fails without packaging.
+
+6) README doctest + run_tests incompatibility: `README.md` uses fenced code blocks which are not doctest-friendly; current `run_tests.sh` uses `python -m doctest README.md` and therefore won't execute code samples as they are.
+
+7) Requirements file contains `asyncio` in `requirements.txt` which is part of the standard library. This is unnecessary and can confuse onboarding.
+
+Reproduction traces (selected):
+
+1) Import mismatch (This was run with `python -c "from taskforge import Scheduler"`):
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from taskforge import Scheduler
+ImportError: cannot import name 'Scheduler' from 'taskforge' (...) Did you mean: 'scheduler'?
+
+2) Method mismatch (s.schedule_task and s.start_all):
+Output observed when invoking the wrong method names:
+
+schedule_task error: AttributeError 'TaskForgeScheduler' object has no attribute 'schedule_task'
+start_all error: AttributeError 'TaskForgeScheduler' object has no attribute 'start_all'
+run_periodic_task error: AttributeError 'TaskForgeScheduler' object has no attribute 'run_periodic_task'
+
+Suggested fixes were created in `corrected_readme.md`, a cross-platform `setup.sh`, a `run_tests.sh`, and example scripts in `examples/` to run each sample programmatically.
+
+--- End of defects report ---
