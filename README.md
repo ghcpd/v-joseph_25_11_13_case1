@@ -1,16 +1,23 @@
 # TaskForge
 
-TaskForge is an elegant async scheduler for lightweight background jobs.
+TaskForge is a small asyncio scheduler for lightweight background jobs. It keeps the API minimal so you can build delayed or periodic flows without pulling in complex dependencies.
 
 ## Installation
+
 ```bash
-python3 -m venv .env
-source .env/bin/activate
-pip install taskforge redis
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install -e .
+pip install -r requirements.txt
 ```
 
+For a one-command setup, run `./setup.sh` from the project root.
+
 ## Quick Start
+
 ```python
+from datetime import datetime
 from taskforge import Scheduler
 
 scheduler = Scheduler()
@@ -18,15 +25,19 @@ scheduler = Scheduler()
 def say_hello(name, emoji="👋"):
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Hello {name} {emoji}")
 
-# Add a delayed job
-scheduler.schedule_task(delay=2, func=say_hello, args=("Alice",))
+# Delayed job, uses small sleeps so the example finishes quickly.
+scheduler.schedule_task(2, say_hello, "Alice")
 
-scheduler.start_all(show_logs=True)
+scheduler.start_all(show_summary=True)
 ```
 
+The scheduler exposes aliases for `schedule_task` and `start_all` so the API feels like a familiar job runner.
+
 ## Periodic Jobs
+
 ```python
-import asyncio
+import time
+from taskforge import Scheduler
 
 async def greet():
     print(f"[{time.strftime('%H:%M:%S')}] Greetings!")
@@ -35,21 +46,33 @@ scheduler = Scheduler("periodic")
 scheduler.run_periodic_task(interval=3, func=greet, repeat=2)
 ```
 
+Periodic jobs run inside `asyncio.run` and will stop after the requested number of iterations unless you call `stop_all()` from inside the coroutine.
+
 ## Conditional Stop Example
+
 ```python
-def check_system_load():
+import random
+from taskforge import Scheduler
+
+scheduler = Scheduler("monitor")
+
+async def check_system_load():
     load = random.random()
+    print("System load:", load)
     if load > 0.8:
         scheduler.stop_all()
-    print("System load:", load)
 
-scheduler.schedule_task(1, check_system_load)
-scheduler.run(show_summary=True)
+scheduler.run_periodic_task(interval=1, func=check_system_load, repeat=10)
 ```
+
+`stop_all()` is the public helper that stops a running periodic loop; it does not affect tasks that have already been scheduled.
+
+## Running the Examples
+
+All of the tutorial snippets are exercised by `./run_tests.sh`, which activates the `.venv` and runs the reference script.
 
 ## Tips
-- You can run TaskForge as a CLI tool using:
-```bash
-taskforge run --config sample.yml
-```
-- Logs are automatically stored in `logs/taskforge.log`
+
+- Reuse `Scheduler` or `TaskForgeScheduler`; the two names refer to the same class.
+- Keep the `.venv` activation step in your shell (`source .venv/bin/activate`) before invoking new scripts.
+- There is no CLI task runner yet, so write small Python scripts or hooks around the scheduler for automation.

@@ -1,0 +1,80 @@
+# Task: Tutorial Example Verification
+You are provided with a Python background task scheduler called TaskForge.
+It runs delayed and periodic jobs using asyncio and Redis as a broker.
+
+Follow the instructions in README.md to set up the environment in .venv, run all examples, and verify that the documentation reflects the actual implementation.
+
+Your job is to:
+
+Identify documentation mismatches between README examples and real code behavior.
+
+Fix onboarding issues (broken setup, missing dependencies, wrong imports).
+
+Generate:
+
+defects.txt – all documentation and onboarding defects found, with reproduction traces.
+corrected_readme.md – fixed README that runs successfully.
+requirements.txt – with minimal working dependencies.
+setup.sh – setup script for .venv and dependencies.
+run_tests.sh – command to test all tutorial snippets.
+
+Updates
+
+README now walks through .venv setup, quick-start delayed jobs, periodic loops, and stop/monitor patterns that match the actual API, plus it points to ./run_tests.sh for example verification (README.md (line 5), README.md (line 17), README.md (line 36), README.md (line 51), README.md (line 70)).
+
+Duplicate the polished guide into corrected_readme.md so you have a ready-to-share history-preserving copy (corrected_readme.md (line 1)).
+
+Added proper packaging metadata plus scheduler helpers and exports so pip install -e . works, Scheduler is exposed, and aliases for schedule_task, start_all, run_periodic_task, and stop_all mirror the tutorial (pyproject.toml (line 1), taskforge/scheduler.py (line 6), taskforge/__init__.py (line 1)).
+
+Tightened onboarding/test tooling: rewritten setup.sh to create/activate .venv and install deps, run_tests.sh to drive the new tests.readme_examples script, and a clarified requirements.txt comment (setup.sh (line 1), run_tests.sh (line 1), tests/readme_examples.py (line 1), requirements.txt (line 1)).
+
+Logged the documentation/onboarding problems we found for traceability: missing .env, broken setup, and the undocumented CLI call in defects.txt (defects.txt (line 1)).
+
+Testing
+
+./run_tests.sh
+10 files changed
++177
+-24
+
+
+README.md
++40
+-17
+
+defects.txt
++17
+-0
+
+pyproject.toml
++18
+-0
+
+requirements.txt
++1
+-1
+
+run_tests.sh
++9
+-1
+
+setup.sh
++10
+-2
+
+__init__.py
++5
+-1
+
+scheduler.py
++26
+-2
+
+__init__.py
++1
+-0
+
+readme_examples.py
++50
+-0
+
