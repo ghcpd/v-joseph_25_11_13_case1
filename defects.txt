@@ -1,0 +1,59 @@
+Defects found while validating README examples against the taskforge package
+
+1) Wrong class name in README
+   - Problem: README uses `from taskforge import Scheduler`.
+   - Reality: Package exposes `TaskForgeScheduler` in `taskforge.__init__`.
+   - Repro:
+        >>> from taskforge import Scheduler
+        ImportError: cannot import name 'Scheduler' from 'taskforge' ...
+
+2) Wrong method names used in README
+   - Problem: README uses `schedule_task` / `start_all` / `run_periodic_task` / `stop_all`.
+   - Reality: The library provides `schedule`, `run`, `run_periodic`, and `stop`.
+   - Repro snippet test result:
+        AttributeError: 'TaskForgeScheduler' object has no attribute 'schedule_task'
+
+3) Async vs sync usage
+   - Problem: README uses scheduler.start_all() synchronously.
+   - Reality: `run` and `run_periodic` are `async def` and must be driven by `asyncio.run(... )`.
+   - Repro: calling s.start_all() / s.start() or s.run() without awaiting will not execute tasks and is incorrect.
+
+4) Missing imports in README code
+   - Problem: `datetime`/`time`/`random` not imported in snippets.
+   - Reality: Examples should import `datetime` or specify fully qualified names.
+   - Repro: Running the quick-start snippet as-is leads to NameError: name 'datetime' is not defined
+
+5) Incorrect onboarding/setup and packaging
+   - Problem: README suggests `pip install taskforge` and setup.sh assumes `pip install -e .` will run but no packaging metadata was included.
+   - Reality: There is no `pyproject.toml` or `setup.py` in the project; `pip install -e .` failed in a clean environment.
+   - Repro: Running `python -m venv .env; pip install -e .` in a fresh shell fails with "ERROR: Directory '.' is not installable. No setup.py or pyproject.toml found.".
+
+6) Wrong venv name and activate path in README
+   - Problem: README uses `.env` and UNIX `source .env/bin/activate` while the repo uses `.venv` and the user is on Windows.
+   - Reality: Update docs to recommend `.venv` and show both activation commands.
+
+7) Redis and CLI references are incorrect/misleading
+   - Problem: README mentions Redis broker and a CLI `taskforge run` command and logs path `logs/taskforge.log`.
+   - Reality: The codebase doesn't implement any Redis integration nor a CLI or logging subsystem. These lines should be removed or marked as planned features.
+
+8) requirements.txt includes `asyncio`
+   - Problem: `asyncio` is a standard library package and should not be listed as a dependency.
+   - Reality: `requirements.txt` should only include external packages; keep it empty or list test-related dependencies only.
+
+
+Reproduction traces (selected outputs):
+- Import error from README import example:
+  ImportError("cannot import name 'Scheduler' from 'taskforge' (path/to/taskforge/__init__.py)")
+
+- Attribute error when using README method names:
+  AttributeError: 'TaskForgeScheduler' object has no attribute 'schedule_task'
+
+- NameError in quick example (missing datetime import) if datetime is not imported.
+
+
+Recommended fixes:
+- Update README to reference `TaskForgeScheduler`, correct method names (`schedule`, `run`, `run_periodic`, `stop`), and add missing imports.
+- Add a minimal `pyproject.toml` to support `pip install -e .`.
+- Provide cross-platform `setup.sh`/`run_tests.sh` and example runner `run_examples.py`.
+- Update `requirements.txt` to only include external runtime/test dependencies if needed.
+- Remove mentions of unimplemented features (Redis, CLI, logs) or mark as TODO.

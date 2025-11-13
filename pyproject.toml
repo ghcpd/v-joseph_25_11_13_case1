@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taskforge"
+version = "0.0.1"
+description = "TaskForge async scheduler for delayed and periodic jobs"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{name = "S435"}]
+keywords = ["asyncio", "scheduler", "task", "background"]
