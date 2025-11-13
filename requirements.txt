@@ -1,1 +1,2 @@
-asyncio
+# TaskForge requires only Python 3.7+ standard library
+# No external dependencies needed

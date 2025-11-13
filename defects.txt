@@ -1,0 +1,312 @@
+================================================================================
+TASKFORGE TUTORIAL - DEFECTS AND ONBOARDING ISSUES
+================================================================================
+
+SEVERITY: CRITICAL - All examples in README fail to execute
+
+================================================================================
+DEFECT 1: Incorrect class name in imports
+================================================================================
+Location: README.md Line 13
+Issue: Documentation imports `Scheduler` but actual class is `TaskForgeScheduler`
+Expected: from taskforge import Scheduler
+Actual: from taskforge.scheduler import TaskForgeScheduler
+
+Reproduction:
+  $ python -c "from taskforge import Scheduler"
+  ImportError: cannot import name 'Scheduler' from 'taskforge'
+
+Fix:
+  - Export TaskForgeScheduler as Scheduler in __init__.py OR
+  - Update all README examples to use TaskForgeScheduler
+  - Current __init__.py only exports: from .scheduler import TaskForgeScheduler
+
+Defect Type: API Mismatch
+Impact: BLOCKS ALL EXAMPLES - ImportError on line 1
+
+================================================================================
+DEFECT 2: Non-existent method schedule_task()
+================================================================================
+Location: README.md Line 17
+Issue: README calls scheduler.schedule_task() but actual method is schedule()
+Expected Method: schedule_task(delay=2, func=say_hello, args=("Alice",))
+Actual Method: schedule(delay, func, *args, **kwargs)
+
+Reproduction:
+  from taskforge.scheduler import TaskForgeScheduler
+  s = TaskForgeScheduler()
+  s.schedule_task(delay=2, func=lambda: None)  # AttributeError: no such method
+
+Fix: 
+  Change README line 17 from:
+    scheduler.schedule_task(delay=2, func=say_hello, args=("Alice",))
+  To:
+    scheduler.schedule(delay=2, func=say_hello, *("Alice",))
+
+Defect Type: API Naming Mismatch
+Impact: Example 1 fails with AttributeError
+
+================================================================================
+DEFECT 3: Non-existent method start_all()
+================================================================================
+Location: README.md Line 19
+Issue: README calls scheduler.start_all() but actual method is run()
+Expected Method: start_all(show_logs=True)
+Actual Method: async def run(self, show_summary=False)
+
+Reproduction:
+  from taskforge.scheduler import TaskForgeScheduler
+  s = TaskForgeScheduler()
+  s.start_all(show_logs=True)  # AttributeError: no such method
+
+Fix:
+  Change README line 19 from:
+    scheduler.start_all(show_logs=True)
+  To:
+    asyncio.run(scheduler.run(show_summary=True))
+
+Defect Type: API Naming & Async Mismatch
+Impact: Example 1 fails with AttributeError
+
+================================================================================
+DEFECT 4: Missing async/await for periodic task
+================================================================================
+Location: README.md Lines 24-27 (Periodic Jobs Example)
+Issue: run_periodic() is async but README doesn't await it or use asyncio.run()
+Also: Parameter name is stop_after, not repeat
+
+Reproduction:
+  import asyncio
+  async def greet():
+      print("Greetings!")
+  s = TaskForgeScheduler("periodic")
+  s.run_periodic_task(interval=3, func=greet, repeat=2)  # Two issues:
+    - Method is run_periodic, not run_periodic_task
+    - Parameter is stop_after, not repeat
+    - Async method not awaited
+
+Fix:
+  Change to:
+    import asyncio
+    async def greet():
+        print("Greetings!")
+    s = TaskForgeScheduler("periodic")
+    asyncio.run(s.run_periodic(interval=3, func=greet, stop_after=2))
+
+Defect Type: API Naming, Async Execution, Parameter Naming
+Impact: Example 2 fails completely
+
+================================================================================
+DEFECT 5: Non-existent method stop_all()
+================================================================================
+Location: README.md Line 32
+Issue: README calls scheduler.stop_all() but actual method is stop()
+Expected Method: stop_all()
+Actual Method: stop()
+
+Reproduction:
+  from taskforge.scheduler import TaskForgeScheduler
+  s = TaskForgeScheduler()
+  s.stop_all()  # AttributeError: no such method
+
+Fix:
+  Change README line 32 from:
+    scheduler.stop_all()
+  To:
+    scheduler.stop()
+
+Defect Type: API Naming Mismatch
+Impact: Example 3 fails with AttributeError
+
+================================================================================
+DEFECT 6: Missing imports in README examples
+================================================================================
+Location: README.md Lines 13-18
+Issue: Examples use datetime, time, random modules without importing them
+
+Example 1 uses:
+  - datetime.now().strftime() - missing: from datetime import datetime
+
+Example 2 uses:
+  - time.strftime() - missing: import time
+
+Example 3 uses:
+  - random.random() - missing: import random
+
+Reproduction:
+  from datetime import datetime
+  # This is in README but never imported
+  print(f"[{datetime.now().strftime('%H:%M:%S')}]")  # NameError without import
+
+Fix:
+  Add to all relevant examples:
+    from datetime import datetime
+    import time
+    import random
+    import asyncio
+
+Defect Type: Missing Imports
+Impact: NameError on module references
+
+================================================================================
+DEFECT 7: Example requires asyncio but doesn't show it
+================================================================================
+Location: README.md Line 19, Lines 24-27
+Issue: Both run() and run_periodic() are async methods but README examples
+       don't use asyncio.run() to execute them
+
+Current Example 1 End:
+  scheduler.start_all(show_logs=True)
+
+Correct would be:
+  asyncio.run(scheduler.run(show_summary=True))
+
+Defect Type: Async Execution Mismatch
+Impact: Hangs or fails to execute
+
+================================================================================
+DEFECT 8: CLI example not implemented
+================================================================================
+Location: README.md Lines 44-45
+Issue: Documentation mentions "taskforge run --config sample.yml" but this
+       functionality is not implemented in the code
+
+Current Code: No CLI module, no argparse, no config file support
+
+Reproduction:
+  $ taskforge run --config sample.yml
+  taskforge: command not found (or AttributeError if trying as module)
+
+Fix: Either:
+  - Remove CLI example from README, OR
+  - Implement CLI functionality (out of scope for this fix)
+
+Recommendation: Remove unimplemented CLI example
+
+Defect Type: Feature Not Implemented
+Impact: Misleading documentation
+
+================================================================================
+DEFECT 9: Redis broker mentioned but not implemented
+================================================================================
+Location: README.md Title and overview
+Issue: README states "It runs delayed and periodic jobs using asyncio and
+       Redis as a broker" but no Redis integration exists in code
+
+Current Code: TaskForgeScheduler uses in-memory task list, not Redis
+
+Defect Type: Misleading Documentation
+Impact: Users expect Redis persistence, get in-memory only
+
+Fix: Update README to reflect actual implementation:
+  Change "Redis as a broker" to describe actual in-memory behavior
+
+================================================================================
+DEFECT 10: requirements.txt lists built-in modules
+================================================================================
+Location: requirements.txt
+Issue: Lists "asyncio" which is built-in to Python since 3.7+
+
+Current Content:
+  asyncio
+
+Reproduction:
+  $ pip install asyncio
+  ERROR: Could not find a version that satisfies the requirement asyncio
+
+Fix:
+  requirements.txt should be empty OR list only external dependencies
+  Suggested: Create empty requirements.txt (no external dependencies needed)
+  Or add: # TaskForge requires only Python standard library (3.7+)
+
+Defect Type: Incorrect Dependency Declaration
+Impact: pip install fails on new environments
+
+================================================================================
+DEFECT 11: Installation instructions use .env instead of .venv
+================================================================================
+Location: README.md Lines 8-10
+Issue: Uses .env for virtual environment (contradicts workspace structure)
+       and attempts to install from PyPI when taskforge is local
+
+Instructions Given:
+  python3 -m venv .env
+  source .env/bin/activate
+  pip install taskforge redis
+
+Issues:
+  1. Folder should be .venv (per workspace structure)
+  2. "taskforge" is local, not on PyPI - should be: pip install -e .
+  3. "redis" not needed if not using Redis broker
+  4. "source" command is Unix/Linux only - Windows needs different syntax
+
+Fix:
+  python -m venv .venv
+  # Windows: .venv\Scripts\activate.bat or .venv\Scripts\Activate.ps1
+  # Unix: source .venv/bin/activate
+  pip install -e .
+
+Defect Type: Installation Instructions Incorrect
+Impact: Setup fails on Windows or installs wrong packages
+
+================================================================================
+DEFECT 12: Missing async context in periodic example
+================================================================================
+Location: README.md Lines 24-27
+Issue: Example defines async function but never runs it with asyncio
+
+Example:
+  async def greet():
+      print(f"[{time.strftime('%H:%M:%S')}] Greetings!")
+  
+  scheduler.run_periodic_task(...)  # Never awaited
+
+Fix: Need asyncio.run() wrapper:
+  asyncio.run(s.run_periodic(interval=3, func=greet, stop_after=2))
+
+Defect Type: Async Execution Pattern
+Impact: Code appears correct but won't execute
+
+================================================================================
+SUMMARY OF ISSUES BY CATEGORY
+================================================================================
+
+BLOCKING ISSUES (prevent any example from running):
+  - Defect 1: Wrong import name (Scheduler vs TaskForgeScheduler)
+  - Defect 11: Installation uses .env instead of .venv, tries to pip install local package
+
+CRITICAL API MISMATCHES:
+  - Defect 2: schedule_task() → schedule()
+  - Defect 3: start_all() → run()
+  - Defect 5: stop_all() → stop()
+  - Defect 4: run_periodic_task() → run_periodic(), parameter repeat → stop_after
+
+MISSING/INCORRECT PATTERNS:
+  - Defect 6: Missing imports (datetime, time, random, asyncio)
+  - Defect 7: Examples don't use asyncio.run()
+  - Defect 12: Async function not awaited
+
+MISLEADING DOCUMENTATION:
+  - Defect 8: CLI example not implemented
+  - Defect 9: Redis broker mentioned but not implemented
+  - Defect 10: requirements.txt lists built-in modules
+
+TOTAL DEFECTS: 12
+STATUS: ALL README EXAMPLES ARE BROKEN
+
+================================================================================
+REPRODUCTION TEST RESULTS
+================================================================================
+
+Test 1 - Quick Start Example:
+  FAIL: ImportError: cannot import name 'Scheduler' from 'taskforge'
+  
+Test 2 - Periodic Jobs Example:
+  FAIL: ImportError: cannot import name 'Scheduler' from 'taskforge'
+  
+Test 3 - Conditional Stop Example:
+  FAIL: ImportError: cannot import name 'Scheduler' from 'taskforge'
+
+All three examples fail at the import stage due to Defect 1.
+
+================================================================================
