@@ -1,3 +1,0 @@
-[DEFECT 1] Class name mismatch
-README uses `Scheduler`, actual class is `TaskForgeScheduler`
-... (remaining defects as described earlier) ...
